@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>❄️ 冰雪魔法中国地图 · 小小探险家乐园</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 飘雪背景层 -->
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+  <!-- 点击魔法粒子层 -->
+  <div id="sparkleLayer" aria-hidden="true"></div>
+
+  <!-- 顶部冰雪导航栏 -->
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-icon">❄️</span>
+      <div>
+        <h1>冰雪魔法中国地图</h1>
+        <p class="subtitle">点一点亮晶晶的省份，听冰雪伙伴讲故事</p>
+      </div>
+    </div>
+
+    <nav class="nav-actions">
+      <button id="btnWelcome" class="crystal-btn btn-welcome" title="播放欢迎对话">
+        <span class="btn-emoji">🔊</span>
+        <span>欢迎语音</span>
+      </button>
+      <button id="btnQuiz" class="crystal-btn btn-quiz">
+        <span class="btn-emoji">🎯</span>
+        <span>小雪人找找看</span>
+      </button>
+      <button id="btnPassport" class="crystal-btn btn-passport">
+        <span class="btn-emoji">📖</span>
+        <span>雪花护照 <strong id="stampCount">0</strong>/34</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 寻宝游戏提示横幅（默认隐藏） -->
+  <section id="quizBanner" class="quiz-banner hidden">
+    <img src="images/guide_olaf.jpg" alt="开心小雪人" class="quiz-avatar" />
+    <div class="quiz-body">
+      <div class="quiz-title">🎯 小雪人找找看 · 第 <span id="quizScore">1</span> 关</div>
+      <p id="quizPrompt" class="quiz-prompt">正在准备题目...</p>
+    </div>
+    <div class="quiz-controls">
+      <button id="btnQuizHint" class="crystal-btn btn-small">✨ 给我提示</button>
+      <button id="btnQuizSkip" class="crystal-btn btn-small">➡️ 换一题</button>
+      <button id="btnQuizExit" class="crystal-btn btn-small btn-close-soft">✖️ 退出</button>
+    </div>
+  </section>
+
+  <!-- 主舞台：中国地图 -->
+  <main class="stage">
+    <div class="map-shell">
+      <div class="map-zoom-controls">
+        <button id="btnZoomIn" class="icon-circle-btn" title="放大">➕</button>
+        <button id="btnZoomOut" class="icon-circle-btn" title="缩小">➖</button>
+        <button id="btnZoomReset" class="icon-circle-btn" title="还原">🔄</button>
+      </div>
+
+      <!-- 迷你城市快捷点击栏（方便小手点中京津沪港澳） -->
+      <div class="quick-cities">
+        <span class="quick-label">小星星快捷点：</span>
+        <button class="quick-pill" data-id="beijing">🏯 北京</button>
+        <button class="quick-pill" data-id="tianjin">🎡 天津</button>
+        <button class="quick-pill" data-id="shanghai">🗼 上海</button>
+        <button class="quick-pill" data-id="hongkong">🎢 香港</button>
+        <button class="quick-pill" data-id="macau">🥧 澳门</button>
+      </div>
+
+      <!-- SVG 地图容器 -->
+      <div id="mapViewport" class="map-viewport">
+        <svg id="chinaSvg" viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid meet" role="img" aria-label="冰雪魔法中国地图">
+          <defs>
+            <filter id="iceGlow" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <linearGradient id="scsBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="rgba(125,211,252,0.22)" />
+              <stop offset="100%" stop-color="rgba(167,139,250,0.18)" />
+            </linearGradient>
+          </defs>
+          <g id="mapPanGroup">
+            <g id="provincesLayer"></g>
+            <g id="labelsLayer"></g>
+            <g id="stampsLayer"></g>
+            <!-- 南海诸岛内嵌小图 -->
+            <g id="scsInset">
+              <rect x="820" y="545" width="150" height="188" rx="14" fill="url(#scsBg)" stroke="rgba(224,242,254,0.65)" stroke-width="1.8" />
+              <g id="scsPathsLayer"></g>
+              <text x="895" y="722" text-anchor="middle" class="scs-label">南海诸岛</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 七大地理分区筛选条 -->
+      <div class="region-bar" id="regionBar">
+        <button class="region-chip active" data-region="ALL">✨ 全部34省</button>
+        <button class="region-chip" data-region="东北"><span class="dot" style="background:#7dd3fc"></span>东北</button>
+        <button class="region-chip" data-region="华北"><span class="dot" style="background:#c4b5fd"></span>华北</button>
+        <button class="region-chip" data-region="华东"><span class="dot" style="background:#6ee7b7"></span>华东</button>
+        <button class="region-chip" data-region="华中"><span class="dot" style="background:#fda4af"></span>华中</button>
+        <button class="region-chip" data-region="华南"><span class="dot" style="background:#fdba74"></span>华南</button>
+        <button class="region-chip" data-region="西南"><span class="dot" style="background:#f9a8d4"></span>西南</button>
+        <button class="region-chip" data-region="西北"><span class="dot" style="background:#fde047"></span>西北</button>
+      </div>
+    </div>
+
+    <!-- 左下角冰雪伙伴陪伴浮窗 -->
+    <aside class="guide-dock" id="guideDock">
+      <div class="guide-avatars">
+        <img id="dockAvatar" src="images/guide_elsa.jpg" alt="冰雪伙伴" class="dock-avatar" />
+      </div>
+      <div class="guide-speech">
+        <div class="guide-name" id="dockName">❄️ 冰雪姐姐</div>
+        <p id="dockText">小探险家，点一点地图上任意一个省份，我们一起去旅行吧！</p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 省份魔法故事弹窗 -->
+  <div id="provinceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="story-card">
+      <button id="btnCloseModal" class="modal-close" aria-label="关闭">✖️</button>
+
+      <div class="story-visual" id="storyVisual">
+        <!-- 动态填入精绘插画或导游情景卡片 -->
+      </div>
+
+      <div class="story-content">
+        <div class="story-header">
+          <div class="story-title-wrap">
+            <span id="modalEmoji" class="modal-emoji">🐼</span>
+            <h2 id="modalTitle">四川省</h2>
+            <span id="modalRegion" class="region-badge">西南</span>
+          </div>
+          <div class="speaker-pill" id="modalSpeakerPill">
+            <img id="modalGuideImg" src="images/guide_olaf.jpg" alt="导游" />
+            <span id="modalGuideName">开心小雪人讲解</span>
+          </div>
+        </div>
+
+        <!-- 超大语音播放按钮 -->
+        <div class="audio-row">
+          <button id="btnPlayAudio" class="play-audio-btn">
+            <span class="wave-icon">🔊</span>
+            <span id="playBtnText">听冰雪伙伴讲故事</span>
+          </button>
+          <button id="btnStamp" class="stamp-btn">
+            <span>❄️</span>
+            <span id="stampBtnText">点亮雪花印章</span>
+          </button>
+        </div>
+
+        <p id="modalStory" class="story-text"></p>
+
+        <div class="fact-grid">
+          <div class="fact-item">
+            <span class="fact-label">🐾 明星动植物</span>
+            <strong id="modalAnimal"></strong>
+          </div>
+          <div class="fact-item">
+            <span class="fact-label">🏰 必看地标</span>
+            <strong id="modalLandmark"></strong>
+          </div>
+          <div class="fact-item">
+            <span class="fact-label">🍡 馋嘴美食</span>
+            <strong id="modalFood"></strong>
+          </div>
+        </div>
+
+        <div class="shape-box">
+          <span class="shape-icon">✨</span>
+          <div>
+            <span class="shape-title">轮廓像什么？</span>
+            <span id="modalShape" class="shape-desc"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 雪花旅行护照弹窗 -->
+  <div id="passportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="passport-card">
+      <button id="btnClosePassport" class="modal-close" aria-label="关闭">✖️</button>
+      <div class="passport-header">
+        <h2>❄️ 我的冰雪旅行护照</h2>
+        <p>已经点亮 <strong id="passportCount">0</strong> / 34 枚省份雪花印章！点击任意印章再去玩一次吧～</p>
+      </div>
+      <div id="passportGrid" class="passport-grid"></div>
+    </div>
+  </div>
+
+  <!-- 离线数据与脚本 -->
+  <script src="map_data.js"></script>
+  <script src="provinces_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

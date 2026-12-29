@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="description" content="专为小朋友打造的冰雪奇缘×旅行青蛙风格手绘中国大旅行！广东岭南线 + 广西山水线 10 座城市手绘寻宝、真实世界照片对比、多角色语音故事！" />
+  <meta property="og:title" content="❄️ 冰雪伙伴的中国大旅行 · 广东×广西双篇章" />
+  <meta property="og:description" content="切换冰雪伙伴与交通工具，畅游广东5城+广西5城，手绘画×真实世界照片对比寻宝！" />
+  <meta property="og:image" content="images/scene_guilin.jpg" />
+  <title>❄️ 冰雪伙伴的中国大旅行 · 广东×广西双篇章</title>
+  <link rel="stylesheet" href="trip_styles.css" />
+</head>
+<body>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+  <div id="sparkleLayer" aria-hidden="true"></div>
+  <div id="cameraFlash" class="camera-flash hidden" aria-hidden="true"></div>
+
+  <!-- 唯一复用的音频标签（兼容 iOS / 安卓微信内置浏览器） -->
+  <audio id="voicePlayer" playsinline preload="none"></audio>
+
+  <!-- 微信/移动端音频解锁启动页 -->
+  <div id="splashOverlay" class="splash-overlay">
+    <div class="splash-card">
+      <div class="splash-avatars">
+        <img src="images/guide_elsa.jpg" alt="冰雪姐姐" class="sp-img" />
+        <img src="images/guide_olaf.jpg" alt="开心小雪人" class="sp-img sp-main" />
+        <img src="images/guide_anna.jpg" alt="元气妹妹" class="sp-img" />
+      </div>
+      <div class="splash-badge">❄️ 亲子手绘×实景互动绘本 · 广东×广西双篇章</div>
+      <h1>冰雪伙伴的中国大旅行</h1>
+      <p class="splash-desc">选一位喜欢的冰雪伙伴，收拾魔法小书包出发！畅游<strong>广东岭南线（5城）</strong>与<strong>广西山水线（5城）</strong>，画中寻宝、对比真实世界照片、拍拍立得、学说地方话！</p>
+      <button id="btnStartAdventure" class="depart-btn splash-start-btn">
+        ✨ 点我开启冰雪旅行！
+      </button>
+      <p class="splash-note">🔊 点击开启后会自动解锁多角色语音，请打开声音哦</p>
+    </div>
+  </div>
+
+  <!-- 顶部导航栏 -->
+  <header class="top-nav">
+    <div class="brand-box">
+      <span class="logo-flake">❄️</span>
+      <div>
+        <h1>冰雪伙伴的中国大旅行</h1>
+        <p id="brandSubtitle" class="brand-sub">第一篇章 · 岭南奇遇线（广州 → 东莞 → 深圳 → 珠海 → 佛山）</p>
+      </div>
+    </div>
+
+    <div class="tab-pills desktop-tabs">
+      <button class="tab-btn active" data-view="cabin">🏠 冰雪小屋</button>
+      <button class="tab-btn" data-view="route">🗺️ 出发路线</button>
+      <button class="tab-btn" data-view="album">📮 手账 <span id="albumBadge" class="badge-num">0</span></button>
+      <a class="tab-btn tab-link" href="china_map_34.html" title="切换到全国34省大地图">🇨🇳 全国34省</a>
+    </div>
+
+    <button id="btnMuteToggle" class="mute-btn" title="开关声音">🔊</button>
+  </header>
+
+  <!-- 篇章切换条（小屋 / 路线图 / 手账一键切换广东或广西！） -->
+  <div id="chapterBar" class="chapter-bar">
+    <div class="chapter-bar-inner" id="chapterPills"></div>
+  </div>
+
+  <!-- 界面 1：冰雪小屋（切换角色 + 美食喂食/玩具玩耍 + 收拾书包） -->
+  <section id="viewCabin" class="view-panel active">
+    <div class="cabin-stage">
+      <img src="images/cabin_bg.jpg" alt="冰雪旅行小屋" class="cabin-bg" />
+      <!-- 玩具互动特效舞台（无人机 / 小白鲸 / 壮族绣球 / 迷你小电车） -->
+      <div id="toyPlayStage" class="toy-play-stage" aria-hidden="true"></div>
+
+      <div class="cabin-overlay">
+        <div class="cabin-left">
+          <div class="companion-card">
+            <div class="comp-switch-tip">✨ 点一点头像，切换今天陪你旅行的小伙伴！</div>
+            <div class="companion-avatars" id="companionAvatars">
+              <button class="comp-btn" data-char="elsa" title="切换冰雪姐姐">
+                <span class="crown-hat hidden">👑</span>
+                <img src="images/guide_elsa.jpg" alt="冰雪姐姐" class="comp-img" />
+                <span class="comp-label">冰雪姐姐</span>
+              </button>
+              <button class="comp-btn active" data-char="olaf" title="切换开心小雪人">
+                <span class="crown-hat hidden">👑</span>
+                <img id="snowmanChar" src="images/guide_olaf.jpg" alt="开心小雪人" class="comp-img" />
+                <span class="comp-label">开心小雪人</span>
+              </button>
+              <button class="comp-btn" data-char="anna" title="切换元气妹妹">
+                <span class="crown-hat hidden">👑</span>
+                <img src="images/guide_anna.jpg" alt="元气妹妹" class="comp-img" />
+                <span class="comp-label">元气妹妹</span>
+              </button>
+            </div>
+            <div class="speech-bubble" id="cabinSpeech">
+              嘻嘻，选我选我！我是最爱吃美食和拥抱的开心小雪人，快帮我收拾书包出发去探险吧！
+            </div>
+            <div class="cabin-voice-row">
+              <button id="btnCabinVoice" class="magic-btn btn-mini">🔊 听伙伴说话</button>
+              <button id="btnToggleCrown" class="magic-btn btn-mini btn-crown hidden">👑 戴上探险王冠</button>
+            </div>
+          </div>
+
+          <div class="pantry-card">
+            <div class="pantry-head">
+              <h3 id="pantryTitle">🎁 广东特产百宝箱</h3>
+              <span id="pantryCount" class="count-pill">0 / 5</span>
+            </div>
+
+            <div class="pantry-section">
+              <div class="pantry-sec-label">🍡 好吃的美食 <small>（点一点喂给当前伙伴吃！）</small></div>
+              <div id="foodGrid" class="pantry-grid pantry-grid-3"></div>
+            </div>
+
+            <div class="pantry-section">
+              <div class="pantry-sec-label">🧸 好玩的宝贝 <small>（点一点在小屋里玩起来！）</small></div>
+              <div id="toyGrid" class="pantry-grid pantry-grid-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cabin-right">
+          <div class="pack-card">
+            <h2>🎒 收拾魔法旅行小书包</h2>
+            <p class="pack-tip">选不同的交通工具会有专属出发动画，选不同法宝在画里有不同的玩法哦！</p>
+
+            <div class="pack-group">
+              <label>1. 今天坐什么去旅行？（不同出发动画！）</label>
+              <div id="vehicleOptions" class="choice-row"></div>
+            </div>
+
+            <div class="pack-group">
+              <label>2. 书包里带哪件法宝？（画里可互动！）</label>
+              <div id="itemOptions" class="choice-row"></div>
+            </div>
+
+            <div class="packed-preview">
+              <span>当前小队与行囊：</span>
+              <strong id="packedSummary">⛄ 开心小雪人 · 🚄 复兴号小高铁 + 📷 魔法小相机</strong>
+            </div>
+
+            <button id="btnDepart" class="depart-btn">
+              <span id="btnDepartLabel">✨ 打包好了，出发去广东岭南线！</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 界面 2：手绘路线大地图（广东 / 广西随篇章自动切换） -->
+  <section id="viewRoute" class="view-panel">
+    <div class="route-wrapper">
+      <div class="route-header-bar">
+        <div class="route-status">
+          <span id="routeCharBadge" class="status-pill">⛄ 开心小雪人</span>
+          <span id="routeVehicleBadge" class="status-pill">🚄 复兴号小高铁</span>
+          <span id="routeItemBadge" class="status-pill">📷 魔法小相机</span>
+          <span id="routeTip" class="route-tip">点亮着星星的城市进去玩，或点击下一站沿路线出发解锁！</span>
+        </div>
+        <button id="btnBackCabin" class="magic-btn btn-mini">🎒 回小屋换装备</button>
+      </div>
+
+      <div class="mobile-pan-hint">👈 手机上可左右滑动查看完整手绘路线图 👉</div>
+
+      <div class="pan-scroll-box" id="routeScrollBox">
+        <div class="route-map-board" id="routeMapBoard">
+          <img id="routeMapImg" src="images/map_lingnan.jpg" alt="手绘路线大地图" class="route-map-img" />
+
+          <div id="travelFxLayer" class="travel-fx-layer" aria-hidden="true"></div>
+
+          <svg class="route-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <g id="routeLinesLayer"></g>
+          </svg>
+
+          <div id="cityNodesLayer" class="city-nodes-layer"></div>
+
+          <div id="travelerToken" class="traveler-token">
+            <span id="tokenVehicle" class="token-vehicle">🚄</span>
+            <img id="tokenAvatar" src="images/guide_olaf.jpg" alt="旅行伙伴" class="token-avatar" />
+          </div>
+        </div>
+      </div>
+
+      <div class="route-steps" id="routeSteps"></div>
+    </div>
+  </section>
+
+  <!-- 界面 3：全景手绘探索图 -->
+  <section id="viewScene" class="view-panel">
+    <div class="scene-wrapper">
+      <div class="scene-topbar">
+        <button id="btnSceneBack" class="magic-btn btn-mini">⬅️ 路线图</button>
+        <div class="scene-title-group">
+          <span id="sceneEmoji" class="scene-emoji">🦁</span>
+          <div>
+            <h2 id="sceneTitle">羊城广州 · 千年花城</h2>
+            <p id="sceneHint" class="scene-hint">戳画里闪光气泡，看真实世界照片、听故事！</p>
+          </div>
+        </div>
+        <div class="scene-right-tools">
+          <span id="sceneMagicPill" class="magic-pill">📷 相机就绪</span>
+          <div class="discovery-meter">
+            <div id="starDots" class="star-dots">☆☆☆☆</div>
+          </div>
+          <button id="btnClaimPostcard" class="magic-btn btn-mini btn-claim hidden">🎁 领取明信片</button>
+        </div>
+      </div>
+
+      <div class="mobile-pan-hint">👈 左右滑动逛全景手绘画，戳闪光气泡看真实照片 👉</div>
+
+      <div class="pan-scroll-box" id="sceneScrollBox">
+        <div class="scene-canvas-box">
+          <img id="sceneImg" src="images/scene_guangzhou.jpg" alt="城市全景手绘图" class="scene-img" />
+          <div id="hotspotsLayer" class="hotspots-layer"></div>
+        </div>
+      </div>
+
+      <div class="scene-story-bar" id="sceneStoryBar">
+        <img id="storyGuideImg" src="images/guide_elsa.jpg" alt="导游" class="story-guide-avatar" />
+        <div class="story-bar-body">
+          <div class="story-bar-head">
+            <span id="storyCategory" class="cat-tag">✨ 点击画中气泡开始寻宝</span>
+            <strong id="storyHeadline">小探险家，快点一点画面上的闪光气泡吧！</strong>
+          </div>
+          <p id="storyText">戳开任意气泡不仅能听多角色讲故事，还能弹出真实世界的实景照片对比哦！</p>
+        </div>
+        <div class="story-bar-actions">
+          <button id="btnOpenRealCard" class="magic-btn btn-mini hidden">📸 看实景照片</button>
+          <button id="btnReplayStory" class="magic-btn btn-mini hidden">🔊 再听一遍</button>
+          <button id="btnGoNextCity" class="magic-btn btn-next hidden">🚄 去下一站！</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 界面 4：明信片与实景拍立得手账 -->
+  <section id="viewAlbum" class="view-panel">
+    <div class="album-wrapper">
+      <div class="album-header">
+        <h2>📮 我的冰雪旅行手账</h2>
+        <p>这里收藏了广东与广西寄回的手绘明信片，还有你用「📷 魔法小相机」拍下的真实世界拍立得照片！</p>
+      </div>
+      <h3 id="albumChapterHead" class="album-subhead">🎨 广东岭南线 · 城市手绘明信片</h3>
+      <div id="albumGrid" class="album-grid"></div>
+
+      <div id="polaroidSection" class="polaroid-section">
+        <h3 class="album-subhead">📷 我的真实世界拍立得相册 <span id="polaroidCount" class="count-pill">0 张</span></h3>
+        <div id="polaroidGrid" class="polaroid-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 移动端底部固定导航栏 -->
+  <nav class="mobile-bottom-nav" aria-label="主导航">
+    <button class="m-nav-btn active" data-view="cabin">
+      <span class="m-nav-icon">🏠</span>
+      <span>小屋</span>
+    </button>
+    <button class="m-nav-btn" data-view="route">
+      <span class="m-nav-icon">🗺️</span>
+      <span>路线</span>
+    </button>
+    <button class="m-nav-btn" data-view="album">
+      <span class="m-nav-icon">📮</span>
+      <span>手账 <em id="albumBadgeMobile" class="m-badge">0</em></span>
+    </button>
+    <a class="m-nav-btn" href="china_map_34.html">
+      <span class="m-nav-icon">🇨🇳</span>
+      <span>全国</span>
+    </a>
+  </nav>
+
+  <!-- 手绘 × 真实世界对比魔法卡弹窗 -->
+  <div id="hotspotModal" class="modal-backdrop hidden">
+    <div class="real-card">
+      <button id="btnCloseHotspot" class="modal-close-x" title="关闭">✕</button>
+      <div class="real-photo-stage">
+        <img id="realPhotoImg" src="" alt="真实世界实景照片" class="real-photo-img" />
+        <span class="real-photo-badge">📸 真实世界实景</span>
+        <button id="btnPrevPhoto" class="photo-nav photo-prev hidden">◀</button>
+        <button id="btnNextPhoto" class="photo-nav photo-next hidden">▶</button>
+        <span id="photoCounter" class="photo-counter hidden">1 / 2</span>
+      </div>
+
+      <div class="real-card-body">
+        <div class="real-card-header">
+          <img id="modalGuideImg" src="images/guide_elsa.jpg" alt="导游" class="modal-guide-avatar" />
+          <div>
+            <span id="modalCategory" class="cat-tag">🗼 标志地标</span>
+            <h3 id="modalTitle">彩虹广州塔（小蛮腰）</h3>
+          </div>
+        </div>
+
+        <p id="modalStoryText" class="modal-story-text"></p>
+
+        <div class="real-fact-box">
+          <strong>📏 现实小秘密：</strong>
+          <span id="modalRealFact"></span>
+        </div>
+
+        <div id="dialectTipBox" class="dialect-box hidden">
+          🗣️ <strong id="dialectLabel">广东话小课堂：</strong>
+          <span id="dialectText"></span>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btnModalReplay" class="magic-btn btn-mini">🔊 再听一遍</button>
+          <button id="btnModalDialect" class="magic-btn btn-mini btn-dialect">🗣️ 学说广东话</button>
+          <button id="btnModalMagicAction" class="magic-btn btn-mini btn-magic-act hidden">📷 咔嚓拍实景</button>
+          <button id="btnModalClaim" class="magic-btn btn-mini btn-claim hidden">🎁 领取明信片</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 解锁庆典弹窗 -->
+  <div id="celebrateModal" class="modal-backdrop hidden">
+    <div class="celebrate-card">
+      <div class="celebrate-stars">✨❄️🎉❄️✨</div>
+      <h2 id="celTitle">太棒啦！找到全部宝藏！</h2>
+      <div class="cel-postcard">
+        <img id="celImg" src="images/scene_guangzhou.jpg" alt="手绘明信片" />
+        <div class="cel-stamp">❄️ 已盖章</div>
+      </div>
+      <p id="celDesc" class="cel-desc"></p>
+      <div class="cel-reward" id="celReward">🎁 获得特产：晶莹广式虾饺（已放进冰雪小屋！）</div>
+      <div class="cel-actions">
+        <button id="btnCelRoute" class="depart-btn">🗺️ 去路线图解锁下一站！</button>
+        <button id="btnCelCabin" class="magic-btn">🏠 回小屋玩特产</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="trip_data.js"></script>
+  <script src="trip_app.js"></script>
+</body>
+</html>
